@@ -20,6 +20,11 @@ cluster:
     # write activity - a fully idle database switches nothing either way,
     # which is what the wal-switch CronJob exists to cover.
     archiveTimeout: 30min
+  # Requests/limits for the Postgres container of each instance
+  # (Cluster spec.resources). Empty by default, which leaves the pods BestEffort:
+  # they get the minimum CPU share under contention and the scheduler can't see
+  # them. Changing it rolls the instances (standbys first, then a switchover).
+  resources: {}
 
 backup:
   schedule: "0 2 0 * * *"
@@ -65,6 +70,10 @@ backup:
         # namespace, so each cluster does not need its own.
         kind: ClusterSecretStore
   retentionPolicy: "7d"
+  # Requests/limits for the Barman Cloud sidecar the plugin injects into each
+  # instance pod (ObjectStore spec.instanceSidecarConfiguration.resources).
+  # Empty by default, like cluster.resources.
+  sidecarResources: {}
 
 walSwitch:
   enabled: true

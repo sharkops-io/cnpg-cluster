@@ -21,3 +21,8 @@ spec:
     wal:
       compression: gzip
   retentionPolicy: {{ .Values.backup.retentionPolicy | quote }}
+  {{- with .Values.backup.sidecarResources }}
+  instanceSidecarConfiguration:
+    resources:
+      {{- toYaml . | nindent 6 }}
+  {{- end }}

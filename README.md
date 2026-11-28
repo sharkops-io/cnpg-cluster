@@ -51,6 +51,8 @@ releases:
 | `cluster.storage.size` / `.class` | `10Gi` / `longhorn-postgres-replica-storage-besteffort` | |
 | `cluster.postgresql.major` | `18` | |
 | `cluster.postgresql.archiveTimeout` | `30min` | CNPG's 5min default archives a full segment every five minutes on any active cluster |
+| `cluster.resources` | `{}` | Postgres container requests/limits (Cluster `spec.resources`). Empty leaves the pods BestEffort; changing it rolls the instances |
+| `backup.sidecarResources` | `{}` | Barman Cloud sidecar requests/limits (ObjectStore `spec.instanceSidecarConfiguration.resources`) |
 | `backup.schedule` | `0 2 0 * * *` | 6-field cron, seconds first |
 | `backup.minio.endpoint` | `""` | S3-compatible endpoint URL. Set it for MinIO, RustFS, Ceph RGW, etc.; leave empty only for AWS S3 |
 | `backup.minio.bucket` | `pg-backups` | |
