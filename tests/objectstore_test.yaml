@@ -38,3 +38,20 @@ tests:
     asserts:
       - notExists:
           path: spec.configuration.endpointURL
+
+  - it: should leave the sidecar configuration unset by default
+    asserts:
+      - notExists:
+          path: spec.instanceSidecarConfiguration
+
+  - it: should pass backup.sidecarResources through to the sidecar
+    set:
+      backup.sidecarResources:
+        requests:
+          cpu: 30m
+    asserts:
+      - equal:
+          path: spec.instanceSidecarConfiguration.resources
+          value:
+            requests:
+              cpu: 30m

@@ -11,6 +11,10 @@ spec:
   enableSuperuserAccess: true
   {{- end }}
   primaryUpdateStrategy: unsupervised
+  {{- with .Values.cluster.resources }}
+  resources:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
   imageCatalogRef:
     apiGroup: postgresql.cnpg.io
     kind: ClusterImageCatalog

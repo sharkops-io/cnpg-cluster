@@ -70,3 +70,19 @@ tests:
           path: spec.postgresql.parameters.archive_timeout
           value: "1h"
 
+  - it: should leave resources unset by default
+    asserts:
+      - notExists:
+          path: spec.resources
+
+  - it: should pass cluster.resources through to the Cluster
+    set:
+      cluster.resources:
+        requests:
+          cpu: 50m
+    asserts:
+      - equal:
+          path: spec.resources
+          value:
+            requests:
+              cpu: 50m
