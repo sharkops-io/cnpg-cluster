@@ -107,7 +107,7 @@ walSwitch:
     # the apiserver, so override this to track your cluster's Kubernetes
     # version rather than letting it drift behind.
     repository: docker.io/alpine/k8s
-    tag: "1.37.2"
+    tag: "1.37.3"
 
 # Ingress policy for THIS cluster's database pods. Off by default so existing
 # releases are unaffected until they opt in.
