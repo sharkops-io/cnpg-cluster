@@ -20,6 +20,26 @@ cluster:
     # write activity - a fully idle database switches nothing either way,
     # which is what the wal-switch CronJob exists to cover.
     archiveTimeout: 30min
+    # Synchronous replication (Cluster spec.postgresql.synchronous), passed
+    # through as written. Empty (the default) keeps CNPG's asynchronous
+    # replication: a primary that crashes can lose the commits its standby had
+    # not received yet.
+    #
+    # With 2 instances use `dataDurability: preferred`:
+    #
+    #   synchronous:
+    #     method: any
+    #     number: 1
+    #     dataDurability: preferred
+    #
+    # Commits then wait for the standby while it is healthy, and fall back to
+    # asynchronous while it is not (a node reboot, a rolling update), so writes
+    # never stop. `dataDurability: required` (CNPG's default when the stanza is
+    # set) blocks every write while no standby can confirm it, which on a
+    # 2-instance cluster means whenever the one standby is down; use it only
+    # with 3+ instances. `number` must be less than `cluster.instances`.
+    # Changing it reloads Postgres; no restart.
+    synchronous: {}
   # Requests/limits for the Postgres container of each instance
   # (Cluster spec.resources). Empty by default, which leaves the pods BestEffort:
   # they get the minimum CPU share under contention and the scheduler can't see

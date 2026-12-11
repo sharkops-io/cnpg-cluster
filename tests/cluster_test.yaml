@@ -86,3 +86,25 @@ tests:
           value:
             requests:
               cpu: 50m
+
+  - it: should leave replication asynchronous by default
+    asserts:
+      - notExists:
+          path: spec.postgresql.synchronous
+
+  - it: should pass cluster.postgresql.synchronous through to the Cluster
+    set:
+      cluster.postgresql.synchronous:
+        method: any
+        number: 1
+        dataDurability: preferred
+    asserts:
+      - equal:
+          path: spec.postgresql.synchronous
+          value:
+            method: any
+            number: 1
+            dataDurability: preferred
+      - equal:
+          path: spec.postgresql.parameters.archive_timeout
+          value: "30min"
