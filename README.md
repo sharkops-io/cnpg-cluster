@@ -1,5 +1,11 @@
 # cnpg-cluster
 
+> **Archived (December 2026).** This chart is no longer maintained. The last
+> release, `0.10.0`, stays available at `oci://ghcr.io/sharkops-io/charts/cnpg-cluster`.
+> For new setups, write the CloudNativePG `Cluster`, `ObjectStore` and
+> `ScheduledBackup` resources directly; the templates in this repository are a
+> working starting point.
+
 A Helm chart for one [CloudNativePG](https://cloudnative-pg.io) Postgres cluster
 with continuous backups: WAL archiving and scheduled base backups to
 S3-compatible storage through the Barman Cloud plugin, plus the small fixes
