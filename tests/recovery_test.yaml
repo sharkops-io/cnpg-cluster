@@ -1,0 +1,134 @@
+suite: recovery and backup switches
+templates:
+  - cluster.yaml
+  - scheduled-backup.yaml
+  - wal-switch-cronjob.yaml
+  - objectstore.yaml
+tests:
+  - it: should not bootstrap from a backup by default
+    template: cluster.yaml
+    asserts:
+      - notExists:
+          path: spec.bootstrap
+      - notExists:
+          path: spec.externalClusters
+
+  - it: should archive under the cluster name by default
+    template: cluster.yaml
+    asserts:
+      - notExists:
+          path: spec.plugins[0].parameters.serverName
+
+  - it: should archive under backup.serverName when set
+    set:
+      backup.serverName: app-database-2
+    template: cluster.yaml
+    asserts:
+      - equal:
+          path: spec.plugins[0].parameters.serverName
+          value: app-database-2
+
+  - it: should restore from the release's own folder into a new one
+    release:
+      name: app-database
+    set:
+      recovery.enabled: true
+      backup.serverName: app-database-2
+    template: cluster.yaml
+    asserts:
+      - equal:
+          path: spec.bootstrap.recovery.source
+          value: backup-source
+      - notExists:
+          path: spec.bootstrap.recovery.recoveryTarget
+      - equal:
+          path: spec.externalClusters[0]
+          value:
+            name: backup-source
+            plugin:
+              name: barman-cloud.cloudnative-pg.io
+              parameters:
+                barmanObjectName: minio-store
+                serverName: app-database
+      - equal:
+          path: spec.plugins[0].parameters.serverName
+          value: app-database-2
+
+  - it: should refuse to archive into the folder it restores from
+    release:
+      name: app-database
+    set:
+      recovery.enabled: true
+    template: cluster.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: would archive into "app-database", the folder it restores from
+
+  - it: should refuse an explicit archive folder equal to the source
+    release:
+      name: restore-test
+    set:
+      recovery.enabled: true
+      recovery.serverName: app-database
+      backup.serverName: app-database
+    template: cluster.yaml
+    asserts:
+      - failedTemplate:
+          errorPattern: the folder it restores from
+
+  - it: should allow a restore test that archives nothing
+    release:
+      name: restore-test
+    set:
+      recovery.enabled: true
+      recovery.serverName: app-database
+      recovery.targetTime: "2026-01-31 08:00:00.00000+00"
+      backup.enabled: false
+    template: cluster.yaml
+    asserts:
+      - notExists:
+          path: spec.plugins
+      - equal:
+          path: spec.externalClusters[0].plugin.parameters.serverName
+          value: app-database
+      - equal:
+          path: spec.bootstrap.recovery.recoveryTarget.targetTime
+          value: "2026-01-31 08:00:00.00000+00"
+
+  - it: should allow a restore into another release name with backups on
+    release:
+      name: restore-test
+    set:
+      recovery.enabled: true
+      recovery.serverName: app-database
+    template: cluster.yaml
+    asserts:
+      - notExists:
+          path: spec.plugins[0].parameters.serverName
+      - equal:
+          path: spec.externalClusters[0].plugin.parameters.serverName
+          value: app-database
+
+  - it: should skip the scheduled backup when backups are off
+    set:
+      backup.enabled: false
+    template: scheduled-backup.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should skip the wal-switch CronJob when backups are off
+    set:
+      backup.enabled: false
+    template: wal-switch-cronjob.yaml
+    asserts:
+      - hasDocuments:
+          count: 0
+
+  - it: should keep the ObjectStore when backups are off, for recovery
+    set:
+      backup.enabled: false
+    template: objectstore.yaml
+    asserts:
+      - hasDocuments:
+          count: 1

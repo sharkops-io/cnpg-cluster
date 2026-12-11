@@ -31,8 +31,34 @@ spec:
     synchronous:
       {{- toYaml . | nindent 6 }}
     {{- end }}
+  {{- if .Values.backup.enabled }}
   plugins:
     - name: barman-cloud.cloudnative-pg.io
       isWALArchiver: true
       parameters:
         barmanObjectName: minio-store
+        {{- with .Values.backup.serverName }}
+        serverName: {{ . | quote }}
+        {{- end }}
+  {{- end }}
+  {{- if .Values.recovery.enabled }}
+  {{- $source := .Values.recovery.serverName | default .Release.Name }}
+  {{- $archive := .Values.backup.serverName | default .Release.Name }}
+  {{- if and .Values.backup.enabled (eq $source $archive) }}
+  {{- fail (printf "recovery.enabled: this cluster would archive into %q, the folder it restores from. Set backup.serverName to a new folder name, or backup.enabled to false for a restore test." $source) }}
+  {{- end }}
+  bootstrap:
+    recovery:
+      source: backup-source
+      {{- with .Values.recovery.targetTime }}
+      recoveryTarget:
+        targetTime: {{ . | quote }}
+      {{- end }}
+  externalClusters:
+    - name: backup-source
+      plugin:
+        name: barman-cloud.cloudnative-pg.io
+        parameters:
+          barmanObjectName: minio-store
+          serverName: {{ $source | quote }}
+  {{- end }}
