@@ -47,6 +47,17 @@ cluster:
   resources: {}
 
 backup:
+  # false turns off WAL archiving, the ScheduledBackup and the wal-switch
+  # CronJob for this cluster. The ObjectStore and its credentials stay, because
+  # `recovery` reads from them: set it false for a throwaway restore test, so
+  # the test cluster writes nothing to the bucket.
+  enabled: true
+  # The folder under the bucket this cluster archives to (the plugin's
+  # `serverName`). Empty means the cluster's name, which is the release name.
+  # Only change it on a cluster restored with `recovery` below: a cluster
+  # whose archive moves starts a new backup chain there, and nothing prunes the
+  # old folder any more.
+  serverName: ""
   schedule: "0 2 0 * * *"
   minio:
     # S3 endpoint URL, e.g. https://s3.example.com. Set it for any
@@ -94,6 +105,31 @@ backup:
   # instance pod (ObjectStore spec.instanceSidecarConfiguration.resources).
   # Empty by default, like cluster.resources.
   sidecarResources: {}
+
+# Create the cluster from its backups in the bucket instead of an empty
+# database (CNPG bootstrap.recovery through the Barman Cloud plugin). CNPG reads
+# this only when it CREATES the Cluster: on a cluster that already exists it
+# changes nothing, so leave it set after a restore.
+#
+# Disaster recovery, same release name: set `recovery.enabled: true` and give
+# `backup.serverName` a NEW folder name (e.g. `<release>-2`). The restored
+# cluster may not archive into the folder it restores from: the plugin
+# refuses to archive into a folder that already holds WAL, and the chart fails
+# the render first. Delete the old folder by hand once the new one has a base
+# backup older than backup.retentionPolicy.
+#
+# Restore test: install a SECOND release in ANOTHER namespace (the
+# ObjectStore and credentials Secret have fixed names, so two releases in one
+# namespace collide), with the same credentials and `recovery.enabled: true`,
+# `recovery.serverName: <the release to test>` and `backup.enabled: false`,
+# check the data, uninstall it.
+recovery:
+  enabled: false
+  # The folder to restore from. Empty means this release's own name.
+  serverName: ""
+  # Optional point-in-time target (CNPG recoveryTarget.targetTime), e.g.
+  # "2026-01-31 08:00:00.00000+00". Empty replays every archived WAL.
+  targetTime: ""
 
 walSwitch:
   enabled: true

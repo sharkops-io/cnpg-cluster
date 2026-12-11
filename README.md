@@ -54,15 +54,54 @@ releases:
 | `cluster.postgresql.synchronous` | `{}` | Synchronous replication (Cluster `spec.postgresql.synchronous`). Empty is asynchronous; with 2 instances use `method: any`, `number: 1`, `dataDurability: preferred` (see `values.yaml`) |
 | `cluster.resources` | `{}` | Postgres container requests/limits (Cluster `spec.resources`). Empty leaves the pods BestEffort; changing it rolls the instances |
 | `backup.sidecarResources` | `{}` | Barman Cloud sidecar requests/limits (ObjectStore `spec.instanceSidecarConfiguration.resources`) |
+| `backup.enabled` | `true` | `false` turns off WAL archiving, the scheduled backup and the WAL switch; the ObjectStore stays for `recovery` |
+| `backup.serverName` | `""` | Folder under the bucket this cluster archives to; empty is the release name |
 | `backup.schedule` | `0 2 0 * * *` | 6-field cron, seconds first |
 | `backup.minio.endpoint` | `""` | S3-compatible endpoint URL. Set it for MinIO, RustFS, Ceph RGW, etc.; leave empty only for AWS S3 |
 | `backup.minio.bucket` | `pg-backups` | |
 | `backup.minio.externalSecret.enabled` / `.remoteKey` | `false` / `""` | Pull the S3 key pair from a secret store; `remoteKey` is required when enabled |
 | `backup.retentionPolicy` | `7d` | |
+| `recovery.enabled` / `.serverName` / `.targetTime` | `false` / `""` / `""` | Create the cluster from its backups (CNPG `bootstrap.recovery` through the plugin) instead of an empty database. See [Restoring](#restoring) |
 | `walSwitch.schedule` | `0 1 * * *` | 5-field cron; keep it after `backup.schedule` if you change that |
 | `networkPolicy.enabled` | `false` | `allowFromPods` lists the client pod selectors, same namespace only |
 
 `values.yaml` explains the reasoning behind each default in its comments.
+
+## Restoring
+
+CNPG reads `recovery` only when it creates the Cluster, so a restore always
+starts from no Cluster (and no PVCs) for that release.
+
+**Disaster recovery, same release name**, so the app's Secret and Service
+names don't change:
+
+```yaml
+recovery:
+  enabled: true          # restores from the folder named after the release
+backup:
+  serverName: mydb-2     # a NEW folder for the restored cluster's own archive
+```
+
+The restored cluster cannot archive into the folder it restores from: the
+Barman Cloud plugin refuses to archive into a folder that already holds WAL,
+and the chart fails the render before that. Keep both settings after the
+restore. Once `mydb-2` has a base backup older than `backup.retentionPolicy`,
+delete the old folder from the bucket by hand: nothing prunes it any more.
+
+**Restore test**, beside the live cluster:
+
+```yaml
+# a second release in ANOTHER namespace (the ObjectStore and credentials
+# Secret have fixed names, so two releases in one namespace collide)
+recovery:
+  enabled: true
+  serverName: mydb       # the release whose backups to test
+backup:
+  enabled: false         # archive nothing, schedule nothing
+```
+
+Check the data, then uninstall the release and delete its PVCs.
+`recovery.targetTime` restores to a point in time instead of the latest WAL.
 
 ## Development
 
